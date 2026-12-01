@@ -34,6 +34,11 @@ select
     case
         when orders_summary.count_lifetime_orders > 1 then 'returning'
         else 'new'
-    end as customer_type
+    end as customer_type,
+    case
+        when coalesce(orders_summary.count_lifetime_orders, 0) = 0 then 'inactif'
+        when orders_summary.count_lifetime_orders < 10 then 'occasionnel'
+        else 'fidele'
+    end as customer_segment
 from customers
 left join orders_summary using (customer_id)
