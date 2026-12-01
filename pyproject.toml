@@ -1,13 +1,11 @@
 [project]
-name = "jaffle-shop-dbt"
+name = "jaffle-shop"
 version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
-requires-python = ">=3.12"
+description = "Le Jaffle Shop avec dbt Core, Snowflake et un Slim CI GitHub Actions"
+requires-python = ">=3.12,<3.13"
 dependencies = [
-    "dbt-core>=1.11.11",
-    "dbt-snowflake>=1.11.6",
-    "jafgen>=0.4.14",
-    "pre-commit>=4.6.0",
-    "requests>=2.34.2",
+    "dbt-core==1.12.7",
+    "dbt-snowflake~=1.12.0",
+    # 5.x affiche quatre avertissements à chaque connexion avec dbt-snowflake 1.12
+    "snowflake-connector-python<5",
 ]

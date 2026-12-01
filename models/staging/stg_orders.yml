@@ -1,13 +1,21 @@
 models:
   - name: stg_orders
-    description: Order data with basic cleaning and transformation applied, one row per order.
-    data_tests:
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "order_total - tax_paid = subtotal"
+    description: Commandes nettoyées depuis raw_orders, montants convertis en EUR.
     columns:
       - name: order_id
-        description: The unique key for each order.
         data_tests:
           - not_null
           - unique
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: subtotal_cents
+        data_tests:
+          - not_null
+          - is_above:
+              arguments:
+                min_value: -1

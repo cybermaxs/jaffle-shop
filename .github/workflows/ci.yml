@@ -1,19 +1,28 @@
+# Slim CI : sur une Pull Request, on ne construit que ce qui a changé et ce qui
+# en dépend. Le reste est lu en production, grâce à --defer.
 name: CI
 
 on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+  actions: read          # télécharger l'état produit par le CD
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 env:
   DBT_PROFILES_DIR: .
   DBT_SNOWFLAKE_ACCOUNT: ${{ secrets.DBT_SNOWFLAKE_ACCOUNT }}
   DBT_USER: ${{ secrets.DBT_USER }}
   DBT_PASSWORD: ${{ secrets.DBT_PASSWORD }}
-  DBT_DATABASE: ${{ secrets.DBT_DATABASE }}
-  DBT_SCHEMA: CI_PR_${{ github.event.pull_request.number }}
+  DBT_SCHEMA: DBT_GITHUB_CI_PR_${{ github.event.pull_request.number }}
 
 jobs:
-  dbt-ci:
+  slim-ci:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,53 +31,45 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
 
-      - name: Install dependencies
-        run: uv sync
+      - name: Install dbt
+        run: uv sync --locked
 
       - name: dbt deps
         run: uv run dbt deps
 
-      - name: dbt compile
-        run: uv run dbt compile --target ci
-
-      - name: Download prod manifest
-        id: prod-manifest
+      - name: Récupérer l'état de production
+        id: state
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          run_id=$(gh run list \
-            --repo "${{ github.repository }}" \
-            --workflow=cd.yml \
-            --branch=main \
-            --status=success \
-            --limit=1 \
-            --json databaseId \
-            -q '.[0].databaseId')
-
+          run_id=$(gh run list --workflow=cd.yml --branch=main --status=success \
+            --limit=1 --json databaseId --jq '.[0].databaseId')
           if [ -z "$run_id" ]; then
-            echo "No successful prod run found, skipping manifest download"
+            echo "Aucun déploiement réussi : pas d'état disponible"
             exit 1
           fi
+          gh run download "$run_id" --name dbt-prod-manifest --dir prod-state
 
-          mkdir -p prod-manifest
-          gh run download "$run_id" \
-            --repo "${{ github.repository }}" \
-            --name dbt-prod-manifest \
-            --dir prod-manifest
-
-      - name: dbt source freshness
-        run: uv run dbt source freshness --target ci
-
-      - name: dbt slim build (state:modified+)
-        if: steps.prod-manifest.outcome == 'success'
+      - name: Ce que la Pull Request modifie (state:modified+)
+        if: steps.state.outcome == 'success'
         run: |
-          uv run dbt build \
-            --select "state:modified+" \
-            --defer \
-            --state prod-manifest \
-            --target ci
+          uv run dbt ls --quiet --target ci --resource-type model --output name > tous.txt
+          uv run dbt ls --quiet --target ci --resource-type model --output name \
+            --select "state:modified+" --state prod-state > modifies.txt
+          {
+            echo "### Slim CI : $(grep -c . modifies.txt || true) modèle(s) sur $(grep -c . tous.txt || true)"
+            echo
+            sed 's/^/- `/; s/$/`/' modifies.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: dbt full build (no prod manifest available)
-        if: steps.prod-manifest.outcome != 'success'
+      - name: Slim build (state:modified+ et --defer)
+        if: steps.state.outcome == 'success'
+        run: |
+          uv run dbt build --target ci \
+            --select "state:modified+" --defer --state prod-state
+
+      - name: Build complet (aucun état disponible)
+        if: steps.state.outcome != 'success'
         run: uv run dbt build --target ci

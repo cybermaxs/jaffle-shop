@@ -1,5 +1,8 @@
 target/
 dbt_packages/
 logs/
+prod-state/
 .venv/
 .user.yml
+.env
+.DS_Store

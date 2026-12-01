@@ -9,24 +9,11 @@ source as (
 renamed as (
 
     select
-
-        ----------  ids
-        sku as product_id,
-
-        ---------- text
-        name as product_name,
-        type as product_type,
-        description as product_description,
-
-
-        ---------- numerics
-        {{ cents_to_dollars('price') }} as product_price,
-
-        ---------- booleans
-        coalesce(type = 'jaffle', false) as is_food_item,
-
-        coalesce(type = 'beverage', false) as is_drink_item
-
+        sku         as product_id,
+        name        as product_name,
+        type        as product_type,
+        price       as price_cents,
+        description as product_description
     from source
 
 )

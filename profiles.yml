@@ -1,36 +1,21 @@
-jaffle_shop:
+# Aucun secret ici : tout vient de variables d'environnement.
+dbt_demo:
+  target: dev
   outputs:
-    dev:
+    dev: &snowflake
       type: snowflake
       account: "{{ env_var('DBT_SNOWFLAKE_ACCOUNT') }}"
       user: "{{ env_var('DBT_USER') }}"
       password: "{{ env_var('DBT_PASSWORD') }}"
-      role: "DBT_ROLE"
-      database: "{{ env_var('DBT_DATABASE') }}"
-      warehouse: "DBT_COMPUTE_WH"
+      role: DBT_ROLE
+      database: JAFFLE_SHOP
+      warehouse: DBT_COMPUTE_WH
       schema: "{{ env_var('DBT_SCHEMA') }}"
       threads: 4
 
     ci:
-      type: snowflake
-      account: "{{ env_var('DBT_SNOWFLAKE_ACCOUNT') }}"
-      user: "{{ env_var('DBT_USER') }}"
-      password: "{{ env_var('DBT_PASSWORD') }}"
-      role: "DBT_ROLE"
-      database: "{{ env_var('DBT_DATABASE') }}"
-      warehouse: "DBT_COMPUTE_WH"
-      schema: "{{ env_var('DBT_SCHEMA') }}"
-      threads: 4
+      <<: *snowflake
 
     prod:
-      type: snowflake
-      account: "{{ env_var('DBT_SNOWFLAKE_ACCOUNT') }}"
-      user: "{{ env_var('DBT_USER') }}"
-      password: "{{ env_var('DBT_PASSWORD') }}"
-      role: "DBT_ROLE"
-      database: "{{ env_var('DBT_DATABASE') }}"
-      warehouse: "DBT_COMPUTE_WH"
-      schema: "{{ env_var('DBT_SCHEMA') }}"
+      <<: *snowflake
       threads: 8
-
-  target: dev

@@ -1,3 +1,8 @@
+{{ config(
+    materialized='table',
+    post_hook="{% if target.name == 'prod' %}grant select on {{ this }} to role DBT_ROLE{% endif %}"
+) }}
+
 with
 
 customers as (
@@ -6,53 +11,29 @@ customers as (
 
 ),
 
-orders as (
-
-    select * from {{ ref('orders') }}
-
-),
-
-customer_orders_summary as (
+orders_summary as (
 
     select
-        orders.customer_id,
-
-        count(distinct orders.order_id) as count_lifetime_orders,
-        count(distinct orders.order_id) > 1 as is_repeat_buyer,
-        min(orders.ordered_at) as first_ordered_at,
-        max(orders.ordered_at) as last_ordered_at,
-        sum(orders.subtotal) as lifetime_spend_pretax,
-        sum(orders.tax_paid) as lifetime_tax_paid,
-        sum(orders.order_total) as lifetime_spend
-
-    from orders
-
+        customer_id,
+        count(order_id)                 as count_lifetime_orders,
+        min(ordered_at)                 as first_ordered_at,
+        max(ordered_at)                 as last_ordered_at,
+        sum(order_total_cents) / 100.0  as lifetime_spend
+    from {{ ref('orders') }}
     group by 1
-
-),
-
-joined as (
-
-    select
-        customers.*,
-
-        customer_orders_summary.count_lifetime_orders,
-        customer_orders_summary.first_ordered_at,
-        customer_orders_summary.last_ordered_at,
-        customer_orders_summary.lifetime_spend_pretax,
-        customer_orders_summary.lifetime_tax_paid,
-        customer_orders_summary.lifetime_spend,
-
-        case
-            when customer_orders_summary.is_repeat_buyer then 'returning'
-            else 'new'
-        end as customer_type
-
-    from customers
-
-    left join customer_orders_summary
-        on customers.customer_id = customer_orders_summary.customer_id
 
 )
 
-select * from joined
+select
+    {{ dbt_utils.generate_surrogate_key(['customers.customer_id']) }} as customer_key,
+    customers.*,
+    coalesce(orders_summary.count_lifetime_orders, 0) as count_lifetime_orders,
+    orders_summary.first_ordered_at,
+    orders_summary.last_ordered_at,
+    coalesce(orders_summary.lifetime_spend, 0)        as lifetime_spend,
+    case
+        when orders_summary.count_lifetime_orders > 1 then 'returning'
+        else 'new'
+    end as customer_type
+from customers
+left join orders_summary using (customer_id)

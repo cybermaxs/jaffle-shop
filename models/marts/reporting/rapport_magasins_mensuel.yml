@@ -1,0 +1,28 @@
+models:
+  - name: rapport_magasins_mensuel
+    description: >
+      Une ligne par magasin et par mois. Remplace le script legacy
+      `rapport_magasins_legacy.sql` ; l'Excel de la Direction lit cette table,
+      les noms et l'ordre des colonnes sont donc figés.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [id_magasin, mois]
+    columns:
+      - name: id_magasin
+        data_tests:
+          - not_null
+      - name: mois
+        data_tests:
+          - not_null
+      - name: nb_commandes
+        data_tests:
+          - is_above:
+              arguments:
+                min_value: 0
+      - name: controle_tva
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['OK', 'A VERIFIER']
+

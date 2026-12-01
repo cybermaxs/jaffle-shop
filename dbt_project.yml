@@ -1,35 +1,35 @@
-config-version: 2
+name: 'dbt_demo'
+version: '1.0.0'
 
-name: "jaffle_shop"
-version: "3.0.0"
-require-dbt-version: ">=1.5.0"
-
-profile: jaffle_shop
+profile: 'dbt_demo'
 
 model-paths: ["models"]
 analysis-paths: ["analyses"]
-test-paths: ["data-tests"]
+test-paths: ["tests"]
 seed-paths: ["seeds"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 
-target-path: "target"
 clean-targets:
   - "target"
   - "dbt_packages"
 
 vars:
-  "dbt_date:time_zone": "America/Los_Angeles"
+  start_date: "2016-01-01"
+  env: dev
 
 seeds:
-  jaffle_shop:
-    +schema: raw
-    jaffle-data:
-      +enabled: "{{ var('load_source_data', false) }}"
+  dbt_demo:
+    exchange_rates:
+      +column_types:
+        year: integer
+        eur_rate: float
 
 models:
-  jaffle_shop:
+  dbt_demo:
     staging:
       +materialized: view
+    intermediate:
+      +materialized: ephemeral
     marts:
       +materialized: table

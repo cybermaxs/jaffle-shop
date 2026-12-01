@@ -1,0 +1,15 @@
+models:
+  - name: int_order_items_enriched
+    description: Une ligne par article vendu, avec famille, prix et coût des fournitures.
+    columns:
+      - name: order_item_id
+        description: Unique — le DISTINCT du script legacy ne servait à rien.
+        data_tests:
+          - not_null
+          - unique
+      - name: product_family
+        description: Le rapport additionne FOOD et DRINK ; toute autre famille fausserait la marge.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['FOOD', 'DRINK']
