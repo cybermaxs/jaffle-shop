@@ -32,7 +32,7 @@ select
     orders_summary.last_ordered_at,
     coalesce(orders_summary.lifetime_spend, 0)        as lifetime_spend,
     case
-        when orders_summary.count_lifetime_orders > 1 then 'returning'
+        when orders_summary.count_lifetime_orders > 1 then 'loyal'
         else 'new'
     end as customer_type
 from customers
