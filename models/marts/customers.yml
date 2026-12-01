@@ -19,3 +19,10 @@ models:
                 values: ['new', 'returning']
               config:
                 severity: warn
+      - name: customer_segment
+        description: Segment d'après le nombre de commandes — inactif, occasionnel ou fidele.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['inactif', 'occasionnel', 'fidele']
